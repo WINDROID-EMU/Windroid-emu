@@ -73,7 +73,7 @@ public class RatManagerActivity extends AppCompatActivity {
         File icdFile = new File(appRootDir, "vulkan_icd.json");
 
         JsonObject icd = new JsonObject();
-        icd.addProperty("api_version", "1.1.296");
+        icd.addProperty("api_version", "1.3.296");
         icd.addProperty("library_path", driverLib);
 
         JsonObject root = new JsonObject();

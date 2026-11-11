@@ -54,6 +54,8 @@ import static com.windroid.emu.activities.GeneralSettingsActivity.ENABLE_TU_DISA
 import static com.windroid.emu.activities.GeneralSettingsActivity.ENABLE_TU_DISABLE_SHADOWS_DEFAULT_VALUE;
 import static com.windroid.emu.activities.GeneralSettingsActivity.ENABLE_TU_DISABLE_HEAVY_EFFECTS;
 import static com.windroid.emu.activities.GeneralSettingsActivity.ENABLE_TU_DISABLE_HEAVY_EFFECTS_DEFAULT_VALUE;
+import static com.windroid.emu.activities.GeneralSettingsActivity.ENABLE_ADRENOTOOLS_EGL_PRELOAD;
+import static com.windroid.emu.activities.GeneralSettingsActivity.ENABLE_ADRENOTOOLS_EGL_PRELOAD_DEFAULT_VALUE;
 import static com.windroid.emu.activities.GeneralSettingsActivity.SELECTED_VULKAN_DRIVER;
 import static com.windroid.emu.activities.GeneralSettingsActivity.SELECTED_SCALING_FILTER;
 import static com.windroid.emu.activities.GeneralSettingsActivity.SELECTED_FRAME_GENERATION;
@@ -317,6 +319,10 @@ public class MainActivity extends AppCompatActivity {
 
                     if (driverName.equals("Global")) {
                         driverName = preferences.getString(SELECTED_VULKAN_DRIVER, "");
+                    }
+                    if (driverName.startsWith("AdrenoToolsDriver-")) {
+                        driverType = ADRENO_TOOLS_DRIVER;
+                    } else if (driverType != ADRENO_TOOLS_DRIVER) {
                         driverType = getVulkanDriverType(driverName);
                     }
 
@@ -1317,6 +1323,7 @@ public class MainActivity extends AppCompatActivity {
     public static boolean enableTuForceSysmem = false;
     public static boolean enableTuDisableShadows = false;
     public static boolean enableTuDisableHeavyEffects = false;
+    public static boolean enableAdrenoToolsEglPreload = false;
     public static String selectedVramLimit = null;
     public static String selectedScalingFilter = null;
     public static String selectedFrameGeneration = null;
@@ -1539,6 +1546,7 @@ public class MainActivity extends AppCompatActivity {
         enableTuForceSysmem = preferences.getBoolean(ENABLE_TU_FORCE_SYSMEM, ENABLE_TU_FORCE_SYSMEM_DEFAULT_VALUE);
         enableTuDisableShadows = preferences.getBoolean(ENABLE_TU_DISABLE_SHADOWS, ENABLE_TU_DISABLE_SHADOWS_DEFAULT_VALUE);
         enableTuDisableHeavyEffects = preferences.getBoolean(ENABLE_TU_DISABLE_HEAVY_EFFECTS, ENABLE_TU_DISABLE_HEAVY_EFFECTS_DEFAULT_VALUE);
+        enableAdrenoToolsEglPreload = preferences.getBoolean(ENABLE_ADRENOTOOLS_EGL_PRELOAD, ENABLE_ADRENOTOOLS_EGL_PRELOAD_DEFAULT_VALUE);
         selectedVramLimit = (vramLimit != null ? vramLimit
                 : preferences.getString(SELECTED_VRAM_LIMIT, SELECTED_VRAM_LIMIT_DEFAULT_VALUE));
         selectedScalingFilter = preferences.getString(SELECTED_SCALING_FILTER, SCALING_FILTER_LINEAR);
@@ -1626,7 +1634,7 @@ public class MainActivity extends AppCompatActivity {
     private static String getVulkanDriverInfo(String info, boolean stdErr) {
         try {
             return runCommandWithOutput(
-                    "echo $(" + getEnv() + " DISPLAY= timeout 10 vulkaninfo | grep " + info + " | cut -d '=' -f 2)", stdErr);
+                    "echo $(" + getEnv() + " DISPLAY= timeout 10 vulkaninfo --summary | grep " + info + " | cut -d '=' -f 2)", stdErr);
         } catch (Exception e) {
             Log.e("MainActivity", "Error getting Vulkan driver info for " + info, e);
             return "";

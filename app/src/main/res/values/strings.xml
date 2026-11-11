@@ -151,6 +151,8 @@
     <string name="tu_disable_shadows_desc">Disable shadow mapping for better performance</string>
     <string name="tu_disable_heavy_effects_title" translatable="false">TU_DISABLE_HEAVY_EFFECTS</string>
     <string name="tu_disable_heavy_effects_desc">Disable heavy visual effects for maximum performance</string>
+    <string name="enable_adrenotools_egl_preload_title" translatable="false">AdrenoTools libEGL Preload</string>
+    <string name="enable_adrenotools_egl_preload_desc">Preload /system/lib64/libEGL.so when using AdrenoTools. Enable only if older drivers segfault on your device</string>
     <string name="add_button">Add Button</string>
     <string name="add_virtual_axis">Add Virtual Axis</string>
     <string name="file_manager_title">File Manager</string>

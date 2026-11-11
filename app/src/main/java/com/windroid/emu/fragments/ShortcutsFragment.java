@@ -480,6 +480,10 @@ public class ShortcutsFragment extends Fragment {
     }
 
     public static int getVulkanDriverType(String name) {
+        if (name != null && name.startsWith("AdrenoToolsDriver-")) {
+            return ADRENO_TOOLS_DRIVER;
+        }
+
         int index = IntStream.range(0, gameList.size()).filter(i -> gameList.get(i).name.equals(name)).findFirst()
                 .orElse(-1);
         if (index == -1)

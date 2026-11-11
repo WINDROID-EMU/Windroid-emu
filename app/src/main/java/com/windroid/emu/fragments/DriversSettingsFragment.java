@@ -39,6 +39,8 @@ import static com.windroid.emu.activities.GeneralSettingsActivity.ENABLE_TU_DISA
 import static com.windroid.emu.activities.GeneralSettingsActivity.ENABLE_TU_DISABLE_SHADOWS_DEFAULT_VALUE;
 import static com.windroid.emu.activities.GeneralSettingsActivity.ENABLE_TU_DISABLE_HEAVY_EFFECTS;
 import static com.windroid.emu.activities.GeneralSettingsActivity.ENABLE_TU_DISABLE_HEAVY_EFFECTS_DEFAULT_VALUE;
+import static com.windroid.emu.activities.GeneralSettingsActivity.ENABLE_ADRENOTOOLS_EGL_PRELOAD;
+import static com.windroid.emu.activities.GeneralSettingsActivity.ENABLE_ADRENOTOOLS_EGL_PRELOAD_DEFAULT_VALUE;
 import static com.windroid.emu.activities.GeneralSettingsActivity.SELECTED_VRAM_LIMIT;
 import static com.windroid.emu.activities.GeneralSettingsActivity.SELECTED_VRAM_LIMIT_DEFAULT_VALUE;
 import static com.windroid.emu.activities.GeneralSettingsActivity.SPINNER;
@@ -122,6 +124,9 @@ public class DriversSettingsFragment extends Fragment {
                 addToAdapter(R.string.tu_disable_heavy_effects_title, R.string.tu_disable_heavy_effects_desc, null, SWITCH,
                                 String.valueOf(ENABLE_TU_DISABLE_HEAVY_EFFECTS_DEFAULT_VALUE),
                                 ENABLE_TU_DISABLE_HEAVY_EFFECTS);
+                addToAdapter(R.string.enable_adrenotools_egl_preload_title, R.string.enable_adrenotools_egl_preload_desc, null, SWITCH,
+                                String.valueOf(ENABLE_ADRENOTOOLS_EGL_PRELOAD_DEFAULT_VALUE),
+                                ENABLE_ADRENOTOOLS_EGL_PRELOAD);
                 addToAdapter(R.string.select_gl_profile_title, R.string.null_desc,
                                 new String[] {
                                                 "GL 2.1", "GL 3.0",

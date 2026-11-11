@@ -53,6 +53,7 @@ import static com.windroid.emu.activities.MainActivity.enableTuForceShadingRate;
 import static com.windroid.emu.activities.MainActivity.enableTuForceSysmem;
 import static com.windroid.emu.activities.MainActivity.enableTuDisableShadows;
 import static com.windroid.emu.activities.MainActivity.enableTuDisableHeavyEffects;
+import static com.windroid.emu.activities.MainActivity.enableAdrenoToolsEglPreload;
 import static com.windroid.emu.activities.MainActivity.selectedVramLimit;
 import static com.windroid.emu.activities.MainActivity.selectedWine;
 import static com.windroid.emu.activities.MainActivity.strBoolToNum;
@@ -103,7 +104,8 @@ public class EnvVars {
         vars.add("XDG_CONFIG_HOME=" + homeDir + "/.config");
         vars.add("DISPLAY=:0");
         vars.add("PULSE_LATENCY_MSEC=60");
-        vars.add("LD_LIBRARY_PATH=/system/lib64:" + usrDir + "/lib");
+        String adrenoDriverDir = (useAdrenoTools && adrenoToolsDriverFile != null) ? (":" + adrenoToolsDriverFile.getParent()) : "";
+        vars.add("LD_LIBRARY_PATH=/system/lib64:" + usrDir + "/lib" + adrenoDriverDir);
         String fexBinPath = (selectedFEXCore != null && !selectedFEXCore.isEmpty()) ? (ratPackagesDir + "/" + selectedFEXCore + "/files/usr/bin") : "";
         String box64BinPath = (selectedBox64 != null && !selectedBox64.isEmpty()) ? (ratPackagesDir + "/" + selectedBox64 + "/files/usr/bin") : "";
         String emulatorBinPath = "FEXCore".equals(selectedEmulator)
@@ -277,8 +279,10 @@ public class EnvVars {
             vars.add("USE_ADRENOTOOLS=1");
             vars.add("ADRENOTOOLS_CUSTOM_DRIVER_DIR=" + adrenoToolsDriverFile.getParent() + "/");
             vars.add("ADRENOTOOLS_CUSTOM_DRIVER_NAME=" + adrenoToolsDriverFile.getName());
-            // Fix Segfault (at least on my device)
-            vars.add("LD_PRELOAD=/system/lib64/libEGL.so");
+            vars.add("ADRENOTOOLS_TMP_DIR=" + tmpDir + "/");
+            if (enableAdrenoToolsEglPreload) {
+                vars.add("LD_PRELOAD=/system/lib64/libEGL.so");
+            }
         }
 
         if (enableAFME) {

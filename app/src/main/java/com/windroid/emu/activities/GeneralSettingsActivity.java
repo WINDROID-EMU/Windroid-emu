@@ -398,7 +398,9 @@ public class GeneralSettingsActivity extends AppCompatActivity {
     public final static String SELECTED_VULKAN_DRIVER = "selectedVulkanDriver";
     public final static String SELECTED_WINE_PREFIX = "selectedWinePrefix";
     public final static String SELECTED_TU_DEBUG_PRESET = "selectedTuDebugPreset";
-    public final static String SELECTED_TU_DEBUG_PRESET_DEFAULT_VALUE = "noconform,sysmem";
+    public final static String SELECTED_TU_DEBUG_PRESET_DEFAULT_VALUE = "noconform";
+    public final static String ENABLE_ADRENOTOOLS_EGL_PRELOAD = "enableAdrenoToolsEglPreload";
+    public final static boolean ENABLE_ADRENOTOOLS_EGL_PRELOAD_DEFAULT_VALUE = false;
     public final static String SELECTED_TU_TEXTURE_LOD_BIAS = "selectedTuTextureLodBias";
     public final static String SELECTED_TU_TEXTURE_LOD_BIAS_DEFAULT_VALUE = "Off";
     public final static String SELECTED_TU_FORCE_MIP_LEVEL = "selectedTuForceMipLevel";
