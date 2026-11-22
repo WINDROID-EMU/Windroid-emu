@@ -898,8 +898,19 @@ public class MainActivity extends AppCompatActivity {
         }
         fexLoader.setExecutable(true, false);
         runCommand("chmod 755 \"" + fexLoader.getAbsolutePath() + "\"", false);
-        runCommand("ln -sf FEXLoader \"" + binDir.getAbsolutePath() + "/FEXInterpreter\"", false);
-        runCommand("ln -sf FEXLoader \"" + binDir.getAbsolutePath() + "/FEX\"", false);
+        File fexBin = new File(binDir, "FEX");
+        File fexInterp = new File(binDir, "FEXInterpreter");
+        if (fexBin.exists()) {
+            fexBin.setExecutable(true, false);
+            runCommand("chmod 755 \"" + fexBin.getAbsolutePath() + "\"", false);
+            if (!fexInterp.exists()) {
+                runCommand("ln -sf FEX \"" + fexInterp.getAbsolutePath() + "\"", false);
+            }
+        } else if (fexInterp.exists()) {
+            fexInterp.setExecutable(true, false);
+            runCommand("chmod 755 \"" + fexInterp.getAbsolutePath() + "\"", false);
+            runCommand("ln -sf FEXInterpreter \"" + fexBin.getAbsolutePath() + "\"", false);
+        }
 
         File etcDir = new File(fexCoreDir, "files/usr/etc/fex-emu");
         if (!etcDir.exists()) etcDir.mkdirs();
