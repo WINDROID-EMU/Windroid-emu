@@ -267,4 +267,10 @@ public class WinePrefixManagerFragment extends Fragment {
 
         return true;
     }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        recyclerView = null;
+    }
 }

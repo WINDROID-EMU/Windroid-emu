@@ -409,14 +409,17 @@ int renderer_init(JNIEnv *env) {
 #if !RENDERER_IN_ACTIVITY
   jclass Surface = (*env)->FindClass(env, "android/view/Surface");
   Surface_release = (*env)->GetMethodID(env, Surface, "release", "()V");
-  Surface_destroy = (*env)->GetMethodID(env, Surface, "destroy", "()V");
   if (!Surface_release) {
     loge("Failed to find required Surface.release method. Aborting.\n");
     abort();
   }
+  Surface_destroy = (*env)->GetMethodID(env, Surface, "destroy", "()V");
+  if ((*env)->ExceptionCheck(env)) {
+    (*env)->ExceptionClear(env);
+    Surface_destroy = NULL;
+  }
   if (!Surface_destroy) {
-    loge("Failed to find required Surface.destroy method. Aborting.\n");
-    abort();
+    log("Surface.destroy method not available on this Android version (optional)\n");
   }
 #endif
 
@@ -723,8 +726,10 @@ static inline __always_inline void release_win_and_surface(JNIEnv *env,
 
 #if !RENDERER_IN_ACTIVITY
   if (jsfc && *jsfc) {
-    (*env)->CallVoidMethod(env, *jsfc, Surface_release);
-    (*env)->CallVoidMethod(env, *jsfc, Surface_destroy);
+    if (Surface_release)
+      (*env)->CallVoidMethod(env, *jsfc, Surface_release);
+    if (Surface_destroy)
+      (*env)->CallVoidMethod(env, *jsfc, Surface_destroy);
     (*env)->DeleteGlobalRef(env, *jsfc);
     *jsfc = NULL;
   }
@@ -739,6 +744,8 @@ void renderer_refresh_context(JNIEnv *env) {
   if ((pendingSurface && surface && pendingSurface != surface &&
        (*env)->IsSameObject(env, pendingSurface, surface)) ||
       (pendingWin && win == pendingWin)) {
+    if (pendingWin)
+      ANativeWindow_release(pendingWin);
     (*env)->DeleteGlobalRef(env, pendingSurface);
     pendingSurface = NULL;
     windowChanged = FALSE;
@@ -752,9 +759,8 @@ void renderer_refresh_context(JNIEnv *env) {
 #if RENDERER_IN_ACTIVITY
   release_win_and_surface(env, &win, &sfc);
 #else
-  if (pendingWin)
-    ANativeWindow_acquire(pendingWin);
-
+  // Note: ANativeWindow_fromSurface already acquired the window reference.
+  // Do not call ANativeWindow_acquire(pendingWin) here, otherwise it causes a Gralloc leak.
   release_win_and_surface(env, &surface, &win, &sfc);
 #endif
 
@@ -1220,11 +1226,16 @@ void renderer_redraw_locked(JNIEnv *env) {
     /* Wait up to 2ms for the GPU to finish before releasing the X server lock.
      * Timeout 0 returns immediately (no sync), EGL_FOREVER can stall the CPU.
      * 2ms is enough for a simple blit frame on any mobile GPU. */
-    eglClientWaitSyncKHR(egl_display, fence, EGL_SYNC_FLUSH_COMMANDS_BIT_KHR, 2000000ULL);
+    if (fence != EGL_NO_SYNC_KHR) {
+      eglClientWaitSyncKHR(egl_display, fence, EGL_SYNC_FLUSH_COMMANDS_BIT_KHR, 2000000ULL);
+    }
     lorie_mutex_unlock(&state->lock, &state->lockingPid);
+    unlocked_early = true;
   }
 
-  eglDestroySyncKHR(egl_display, fence);
+  if (fence != EGL_NO_SYNC_KHR) {
+    eglDestroySyncKHR(egl_display, fence);
+  }
 
   if (eglSwapBuffers(egl_display, sfc) != EGL_TRUE) {
     printEglError("Failed to swap buffers", __LINE__);
@@ -1295,8 +1306,16 @@ __noreturn static void *renderer_thread(void *closure) {
   pthread_mutex_lock(&m);
 
   while (true) {
-    while (renderer_should_wait())
-      pthread_cond_wait(state ? &state->cond : &stateCond, &m);
+    while (renderer_should_wait()) {
+      struct timespec ts;
+      clock_gettime(CLOCK_REALTIME, &ts);
+      ts.tv_nsec += 16000000L; // 16ms fallback to prevent lost wakeups and UI freezes
+      if (ts.tv_nsec >= 1000000000L) {
+        ts.tv_sec += 1;
+        ts.tv_nsec -= 1000000000L;
+      }
+      pthread_cond_timedwait(state ? &state->cond : &stateCond, &m, &ts);
+    }
 
     pthread_mutex_lock(&stateLock);
     if (stateChanged) {

@@ -1147,4 +1147,10 @@ public class EditGamePreferencesFragment extends DialogFragment {
             return arrayElements.length == 0;
         }
     }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        recyclerViewEnvVars = null;
+    }
 }

@@ -97,7 +97,7 @@ static void sanitizeUTF8(char *s) {
 
 static jobject callbackInstance = NULL;
 static jmethodID appendLogsMethodID = NULL;
-
+static jclass shellLoaderClass = NULL;
 static jmethodID addToSessionLogsMethodID = NULL;
 
 void appendLog(JNIEnv *env, const char *text) {
@@ -107,12 +107,10 @@ void appendLog(JNIEnv *env, const char *text) {
     (*env)->DeleteLocalRef(env, jText);
   }
 
-  if (addToSessionLogsMethodID != NULL) {
-    jclass cls = (*env)->FindClass(env, "com/windroid/emu/core/ShellLoader");
+  if (shellLoaderClass != NULL && addToSessionLogsMethodID != NULL) {
     jstring jText = (*env)->NewStringUTF(env, text);
-    (*env)->CallStaticVoidMethod(env, cls, addToSessionLogsMethodID, jText);
+    (*env)->CallStaticVoidMethod(env, shellLoaderClass, addToSessionLogsMethodID, jText);
     (*env)->DeleteLocalRef(env, jText);
-    (*env)->DeleteLocalRef(env, cls);
   }
 }
 
@@ -123,15 +121,19 @@ JNIEXPORT void JNICALL Java_com_windroid_emu_core_ShellLoader_connectOutput(
   }
   callbackInstance = (*env)->NewGlobalRef(env, callback);
 
-  jclass class = (*env)->GetObjectClass(env, callbackInstance);
+  jclass callbackClass = (*env)->GetObjectClass(env, callbackInstance);
   appendLogsMethodID =
-      (*env)->GetMethodID(env, class, "appendLogs", "(Ljava/lang/String;)V");
+      (*env)->GetMethodID(env, callbackClass, "appendLogs", "(Ljava/lang/String;)V");
+  (*env)->DeleteLocalRef(env, callbackClass);
 
-  jclass shellLoaderCls = (*env)->FindClass(env, "com/windroid/emu/core/ShellLoader");
-  addToSessionLogsMethodID = (*env)->GetStaticMethodID(env, shellLoaderCls, "addToSessionLogs", "(Ljava/lang/String;)V");
-
-  (*env)->DeleteLocalRef(env, shellLoaderCls);
-  (*env)->DeleteLocalRef(env, cls);
+  if (shellLoaderClass == NULL) {
+    jclass localCls = (*env)->FindClass(env, "com/windroid/emu/core/ShellLoader");
+    if (localCls) {
+      shellLoaderClass = (*env)->NewGlobalRef(env, localCls);
+      addToSessionLogsMethodID = (*env)->GetStaticMethodID(env, shellLoaderClass, "addToSessionLogs", "(Ljava/lang/String;)V");
+      (*env)->DeleteLocalRef(env, localCls);
+    }
+  }
 }
 
 JNIEXPORT void JNICALL Java_com_windroid_emu_core_ShellLoader_cleanup(
@@ -139,9 +141,14 @@ JNIEXPORT void JNICALL Java_com_windroid_emu_core_ShellLoader_cleanup(
   if (callbackInstance != NULL) {
     (*env)->DeleteGlobalRef(env, callbackInstance);
   }
+  if (shellLoaderClass != NULL) {
+    (*env)->DeleteGlobalRef(env, shellLoaderClass);
+    shellLoaderClass = NULL;
+  }
 
   callbackInstance = NULL;
   appendLogsMethodID = NULL;
+  addToSessionLogsMethodID = NULL;
 }
 
 JNIEXPORT jint JNICALL Java_com_windroid_emu_core_ShellLoader_runCommand(

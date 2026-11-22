@@ -64,6 +64,12 @@ public class Box64PresetManagerFragment extends Fragment {
         return rootView;
     }
 
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        recyclerView = null;
+    }
+
     private void setAdapter() {
         recyclerView.setAdapter(new AdapterPreset(presetListAdapters, requireContext(), requireActivity().getSupportFragmentManager()));
 

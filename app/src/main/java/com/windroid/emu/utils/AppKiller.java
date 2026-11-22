@@ -135,14 +135,15 @@ public class AppKiller {
 
             // Extrai o nome do pacote
             String packageName = processName.split(":")[0];
+            if (!packageName.matches("^[a-zA-Z0-9_.]+$")) {
+                continue;
+            }
 
             Log.d(TAG, "  → MATANDO: " + packageName);
 
             try {
-                // Usa MÚLTIPLAS estratégias de kill com root para garantir
+                // Executa em um comando único am force-stop para otimizar tempo e recursos
                 runCommand("su -c 'am force-stop " + packageName + "'", false);
-                runCommand("su -c 'am kill " + packageName + "'", false);
-                runCommand("su -c 'killall " + packageName + "'", false);
 
                 Log.i(TAG, "  ✓ MORTO (root): " + packageName);
                 killedCount++;

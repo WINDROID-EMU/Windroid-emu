@@ -44,13 +44,17 @@ public class RootUtils {
         int cpuCount = Runtime.getRuntime().availableProcessors();
         originalCpuGovernors = new String[cpuCount];
 
+        StringBuilder setCmd = new StringBuilder();
         for (int i = 0; i < cpuCount; i++) {
             String path = "/sys/devices/system/cpu/cpu" + i + "/cpufreq/scaling_governor";
             originalCpuGovernors[i] = runCommandWithOutput("su -c cat " + escapeShellArg(path), false);
             if (originalCpuGovernors[i] != null) {
                 originalCpuGovernors[i] = originalCpuGovernors[i].trim();
-                runCommand("su -c sh -c 'echo performance > " + escapeShellArg(path) + "'", false);
+                setCmd.append("echo performance > ").append(escapeShellArg(path)).append("; ");
             }
+        }
+        if (setCmd.length() > 0) {
+            runCommand("su -c sh -c '" + setCmd.toString().replace("'", "'\\''") + "'", false);
         }
 
         // GPU (Adreno)
@@ -82,18 +86,25 @@ public class RootUtils {
 
         // CPU
         if (originalCpuGovernors != null) {
+            StringBuilder restoreCmd = new StringBuilder();
             for (int i = 0; i < originalCpuGovernors.length; i++) {
                 if (originalCpuGovernors[i] != null) {
                     String path = "/sys/devices/system/cpu/cpu" + i + "/cpufreq/scaling_governor";
-                    runCommand("su -c sh -c 'echo " + escapeShellArg(originalCpuGovernors[i]) + " > " + escapeShellArg(path) + "'", false);
+                    restoreCmd.append("echo ").append(escapeShellArg(originalCpuGovernors[i])).append(" > ").append(escapeShellArg(path)).append("; ");
                 }
+            }
+            if (restoreCmd.length() > 0) {
+                runCommand("su -c sh -c '" + restoreCmd.toString().replace("'", "'\\''") + "'", false);
             }
         } else {
             // Fallback to schedutil or interactive
+            StringBuilder fallbackCmd = new StringBuilder();
             for (int i = 0; i < Runtime.getRuntime().availableProcessors(); i++) {
                 String path = "/sys/devices/system/cpu/cpu" + i + "/cpufreq/scaling_governor";
-                runCommand("su -c sh -c 'echo schedutil > " + escapeShellArg(path) + "' 2>/dev/null", false);
-                runCommand("su -c sh -c 'echo interactive > " + escapeShellArg(path) + "' 2>/dev/null", false);
+                fallbackCmd.append("echo schedutil > ").append(escapeShellArg(path)).append(" 2>/dev/null || echo interactive > ").append(escapeShellArg(path)).append(" 2>/dev/null; ");
+            }
+            if (fallbackCmd.length() > 0) {
+                runCommand("su -c sh -c '" + fallbackCmd.toString().replace("'", "'\\''") + "'", false);
             }
         }
 

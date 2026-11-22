@@ -76,23 +76,31 @@ public class ControllerUtils {
     private static float mouseSensibility = 0F;
 
     public static void initialize(Context context) {
-        lorieView = new LorieView(context);
-        handler.postDelayed(virtualMouseControllerRunnable, 16L);
-        VibratorHelper.initialize(context);
+        VibratorHelper.initialize(context != null ? context.getApplicationContext() : null);
+    }
+
+    public static void setLorieView(LorieView view) {
+        lorieView = view;
+        handler.removeCallbacks(virtualMouseControllerRunnable);
+        if (lorieView != null) {
+            handler.postDelayed(virtualMouseControllerRunnable, 16L);
+        }
     }
 
     private static final Runnable virtualMouseControllerRunnable = new Runnable() {
         @Override
         public void run() {
-            if (Math.abs(lastAxisX) > 0.125F || Math.abs(lastAxisY) > 0.125F) {
-                lorieView.sendMouseEvent(
-                        lastAxisX * mouseSensibility,
-                        lastAxisY * mouseSensibility,
-                        InputStub.BUTTON_UNDEFINED,
-                        false,
-                        true);
+            if (lorieView != null) {
+                if (Math.abs(lastAxisX) > 0.125F || Math.abs(lastAxisY) > 0.125F) {
+                    lorieView.sendMouseEvent(
+                            lastAxisX * mouseSensibility,
+                            lastAxisY * mouseSensibility,
+                            InputStub.BUTTON_UNDEFINED,
+                            false,
+                            true);
+                }
+                handler.postDelayed(this, 16L);
             }
-            handler.postDelayed(this, 16L);
         }
     };
 

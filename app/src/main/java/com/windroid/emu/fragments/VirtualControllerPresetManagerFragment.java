@@ -60,6 +60,12 @@ public class VirtualControllerPresetManagerFragment extends Fragment {
         return rootView;
     }
 
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        recyclerView = null;
+    }
+
     private void setAdapter() {
         recyclerView.setAdapter(new AdapterPreset(presetsAdapterList, requireContext(), requireActivity().getSupportFragmentManager()));
 

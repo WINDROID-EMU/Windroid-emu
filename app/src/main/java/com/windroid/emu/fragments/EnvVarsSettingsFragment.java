@@ -55,12 +55,14 @@ public class EnvVarsSettingsFragment extends Fragment {
 
         envVarsList.add(envVar);
 
-        recyclerView.post(() -> {
-            RecyclerView.Adapter<?> adapter = recyclerView.getAdapter();
-            if (adapter != null) {
-                adapter.notifyItemInserted(envVarsList.size());
-            }
-        });
+        if (recyclerView != null) {
+            recyclerView.post(() -> {
+                RecyclerView.Adapter<?> adapter = recyclerView.getAdapter();
+                if (adapter != null) {
+                    adapter.notifyItemInserted(envVarsList.size());
+                }
+            });
+        }
 
         saveCustomEnvVars();
     }
@@ -71,12 +73,14 @@ public class EnvVarsSettingsFragment extends Fragment {
 
         envVarsList.remove(index);
 
-        recyclerView.post(() -> {
-            RecyclerView.Adapter<?> adapter = recyclerView.getAdapter();
-            if (adapter != null) {
-                adapter.notifyItemRemoved(envVarsList.size() + 1);
-            }
-        });
+        if (recyclerView != null) {
+            recyclerView.post(() -> {
+                RecyclerView.Adapter<?> adapter = recyclerView.getAdapter();
+                if (adapter != null) {
+                    adapter.notifyItemRemoved(envVarsList.size() + 1);
+                }
+            });
+        }
 
         saveCustomEnvVars();
     }
@@ -88,12 +92,14 @@ public class EnvVarsSettingsFragment extends Fragment {
         envVarsList.get(index).key = newKey;
         envVarsList.get(index).value = value;
 
-        recyclerView.post(() -> {
-            RecyclerView.Adapter<?> adapter = recyclerView.getAdapter();
-            if (adapter != null) {
-                adapter.notifyItemChanged(index);
-            }
-        });
+        if (recyclerView != null) {
+            recyclerView.post(() -> {
+                RecyclerView.Adapter<?> adapter = recyclerView.getAdapter();
+                if (adapter != null) {
+                    adapter.notifyItemChanged(index);
+                }
+            });
+        }
 
         saveCustomEnvVars();
     }
@@ -111,5 +117,11 @@ public class EnvVarsSettingsFragment extends Fragment {
         ArrayList<AdapterEnvVar.EnvVar> envVarsList = gson.fromJson(json, listType);
 
         return (envVarsList != null ? envVarsList : new ArrayList<>());
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        recyclerView = null;
     }
 }

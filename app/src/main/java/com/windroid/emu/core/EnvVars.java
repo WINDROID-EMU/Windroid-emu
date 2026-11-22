@@ -82,6 +82,11 @@ import java.util.List;
 import java.util.Objects;
 
 public class EnvVars {
+    private static String sanitizeEnvValue(String val) {
+        if (val == null) return "''";
+        return "'" + val.replace("'", "'\\''") + "'";
+    }
+
     public static String getEnv() {
         final ArrayList<String> vars = new ArrayList<>();
 
@@ -90,31 +95,39 @@ public class EnvVars {
         if (preferences != null) {
             List<AdapterEnvVar.EnvVar> customEnvVars = getCustomEnvVars();
 
-            customEnvVars.forEach((v) -> vars.add(v.key + "=" + v.value));
-            getEnvVars(selectedGameName).forEach((v) -> vars.add(v.key + "=" + v.value));
+            customEnvVars.forEach((v) -> {
+                if (v.key != null && v.key.matches("^[a-zA-Z_][a-zA-Z0-9_]*$")) {
+                    vars.add(v.key + "=" + sanitizeEnvValue(v.value));
+                }
+            });
+            getEnvVars(selectedGameName).forEach((v) -> {
+                if (v.key != null && v.key.matches("^[a-zA-Z_][a-zA-Z0-9_]*$")) {
+                    vars.add(v.key + "=" + sanitizeEnvValue(v.value));
+                }
+            });
         }
 
         return "env " + String.join(" ", vars) + " ";
     }
 
     private static void setEnv(ArrayList<String> vars) {
-        vars.add("LANG=" + appLang + ".UTF-8");
-        vars.add("TMPDIR=" + tmpDir);
-        vars.add("HOME=" + homeDir);
-        vars.add("XDG_CONFIG_HOME=" + homeDir + "/.config");
+        vars.add("LANG='" + appLang + ".UTF-8'");
+        vars.add("TMPDIR='" + tmpDir + "'");
+        vars.add("HOME='" + homeDir + "'");
+        vars.add("XDG_CONFIG_HOME='" + homeDir + "/.config'");
         vars.add("DISPLAY=:0");
         vars.add("PULSE_LATENCY_MSEC=60");
         String adrenoDriverDir = (useAdrenoTools && adrenoToolsDriverFile != null) ? (":" + adrenoToolsDriverFile.getParent()) : "";
-        vars.add("LD_LIBRARY_PATH=/system/lib64:" + usrDir + "/lib" + adrenoDriverDir);
+        vars.add("LD_LIBRARY_PATH='/system/lib64:" + usrDir + "/lib" + adrenoDriverDir + "'");
         String fexBinPath = (selectedFEXCore != null && !selectedFEXCore.isEmpty()) ? (ratPackagesDir + "/" + selectedFEXCore + "/files/usr/bin") : "";
         String box64BinPath = (selectedBox64 != null && !selectedBox64.isEmpty()) ? (ratPackagesDir + "/" + selectedBox64 + "/files/usr/bin") : "";
         String emulatorBinPath = "FEXCore".equals(selectedEmulator)
                 ? (fexBinPath + (!box64BinPath.isEmpty() ? ":" + box64BinPath : ""))
                 : box64BinPath;
-        vars.add("PATH=$PATH:" + usrDir + "/bin:" + ratPackagesDir + "/" + selectedWine + "/files/wine/bin:"
-                + ratPackagesDir + "/" + selectedWine + "/files/wine/lib/wine/x86_64-unix:" + emulatorBinPath);
-        vars.add("PREFIX=" + usrDir);
-        vars.add("MESA_SHADER_CACHE_DIR=" + homeDir + "/.cache");
+        vars.add("PATH='$PATH:" + usrDir + "/bin:" + ratPackagesDir + "/" + selectedWine + "/files/wine/bin:"
+                + ratPackagesDir + "/" + selectedWine + "/files/wine/lib/wine/x86_64-unix:" + emulatorBinPath + "'");
+        vars.add("PREFIX='" + usrDir + "'");
+        vars.add("MESA_SHADER_CACHE_DIR='" + homeDir + "/.cache'");
         vars.add("MESA_VK_WSI_PRESENT_MODE=" + selectedMesaVkWsiPresentMode);
 
         if (selectedGLProfile != null) {

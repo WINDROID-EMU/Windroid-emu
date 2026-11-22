@@ -70,7 +70,7 @@ static bool isProot(void) {
 
     const char *tracer_str = strstr(buf, "TracerPid:");
 
-    if (tracer_str || sscanf(tracer_str, "TracerPid:   %d", &tpid) != 1 || !tpid)
+    if (!tracer_str || sscanf(tracer_str, "TracerPid:%d", &tpid) != 1 || !tpid)
         return false;
 
     snprintf(path, sizeof(path), "/proc/%d/exe", tpid);

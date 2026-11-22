@@ -86,45 +86,61 @@ public class TarUtils {
 
         new Thread(() -> {
             while (isExtracting.get()) {
-                progressBarValue = (int) ((float) bytesExtracted.get() / (float) totalBytes * 100F);
+                if (totalBytes > 0) {
+                    progressBarValue = (int) ((float) bytesExtracted.get() / (float) totalBytes * 100F);
+                }
                 try {
                     Thread.sleep(125);
                 } catch (InterruptedException ignored) {
+                    break;
                 }
             }
         }).start();
 
-        try (
-            FileInputStream fileInputStream = new FileInputStream(filePath);
-            BufferedInputStream bufferedInputStream = new BufferedInputStream(fileInputStream);
-            XZCompressorInputStream xzInputStream = new XZCompressorInputStream(bufferedInputStream);
-            TarArchiveInputStream tarInputStream = new TarArchiveInputStream(xzInputStream)
-        ) {
-            TarArchiveEntry entry;
-
-            while ((entry = tarInputStream.getNextEntry()) != null) {
-                File outputFile = new File(outputDir, entry.getName());
-
-                if (entry.isDirectory()) {
-                    outputFile.mkdirs();
-                    continue;
-                }
-
-                outputFile.getParentFile().mkdirs();
-
-                FileOutputStream fileOutputStream = new FileOutputStream(outputFile);
-
-                byte[] buffer = new byte[8196];
-                int bytesRead;
-                while ((bytesRead = tarInputStream.read(buffer)) != -1) {
-                    fileOutputStream.write(buffer, 0, bytesRead);
-                    bytesExtracted.addAndGet(8196);
-                }
-
-                fileOutputStream.close();
+        try {
+            File targetDir = new File(outputDir).getCanonicalFile();
+            if (!targetDir.exists()) {
+                targetDir.mkdirs();
             }
-        }
 
-        isExtracting.set(false);
+            try (
+                FileInputStream fileInputStream = new FileInputStream(filePath);
+                BufferedInputStream bufferedInputStream = new BufferedInputStream(fileInputStream);
+                XZCompressorInputStream xzInputStream = new XZCompressorInputStream(bufferedInputStream);
+                TarArchiveInputStream tarInputStream = new TarArchiveInputStream(xzInputStream)
+            ) {
+                TarArchiveEntry entry;
+
+                while ((entry = tarInputStream.getNextEntry()) != null) {
+                    File outputFile = new File(targetDir, entry.getName()).getCanonicalFile();
+
+                    // Prevent Tar Slip / Path Traversal
+                    if (!outputFile.getPath().startsWith(targetDir.getPath() + File.separator) && !outputFile.equals(targetDir)) {
+                        throw new SecurityException("Tar slip path traversal attempt: " + entry.getName());
+                    }
+
+                    if (entry.isDirectory()) {
+                        outputFile.mkdirs();
+                        continue;
+                    }
+
+                    File parent = outputFile.getParentFile();
+                    if (parent != null && !parent.exists()) {
+                        parent.mkdirs();
+                    }
+
+                    try (FileOutputStream fileOutputStream = new FileOutputStream(outputFile)) {
+                        byte[] buffer = new byte[8196];
+                        int bytesRead;
+                        while ((bytesRead = tarInputStream.read(buffer)) != -1) {
+                            fileOutputStream.write(buffer, 0, bytesRead);
+                            bytesExtracted.addAndGet(bytesRead);
+                        }
+                    }
+                }
+            }
+        } finally {
+            isExtracting.set(false);
+        }
     }
 }

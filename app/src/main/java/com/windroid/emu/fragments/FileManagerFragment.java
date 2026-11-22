@@ -158,7 +158,15 @@ public class FileManagerFragment extends Fragment {
     @Override
     public void onDestroy() {
         super.onDestroy();
-        requireActivity().unregisterReceiver(receiver);
+        try {
+            requireActivity().unregisterReceiver(receiver);
+        } catch (Exception ignored) {}
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        recyclerView = null;
     }
 
     @Override

@@ -7,6 +7,7 @@
 #include <sys/types.h>
 #include <fcntl.h>
 #include <errno.h>
+#include <poll.h>
 
 #define FEX_LOG(prio, ...) __android_log_print(ANDROID_LOG_##prio, "FEXCoreWrapper", __VA_ARGS__)
 
@@ -133,20 +134,65 @@ Java_com_windroid_emu_core_FEXCoreWrapper_run(JNIEnv *env, jobject thiz, jint ar
   }
   
   FEX_LOG(INFO, "Running FEXCore with %d arguments", argc);
+
+  // Extract arguments in parent process BEFORE fork to ensure JVM safety
+  char** args = (char**)calloc(argc + 5, sizeof(char*));
+  if (!args) {
+    FEX_LOG(ERROR, "Out of memory allocating argument array");
+    return -1;
+  }
+  int arg_idx = 0;
+  args[arg_idx++] = strdup(fex_interpreter_path);
+
+  if (strlen(rootfs_path) > 0) {
+    args[arg_idx++] = strdup("--rootfs");
+    args[arg_idx++] = strdup(rootfs_path);
+  }
+  args[arg_idx++] = strdup("--");
+
+  for (int i = 0; i < argc; i++) {
+    jstring arg = (jstring)env->GetObjectArrayElement(argv, i);
+    if (arg) {
+      const char* arg_str = env->GetStringUTFChars(arg, nullptr);
+      args[arg_idx++] = strdup(arg_str ? arg_str : "");
+      env->ReleaseStringUTFChars(arg, arg_str);
+      env->DeleteLocalRef(arg);
+    }
+  }
+  args[arg_idx] = nullptr;
   
-  if (pipe(fex_stdout_pipe) == -1 || pipe(fex_stderr_pipe) == -1) {
-    FEX_LOG(ERROR, "Failed to create pipes: %s", strerror(errno));
+  if (pipe(fex_stdout_pipe) == -1) {
+    FEX_LOG(ERROR, "Failed to create stdout pipe: %s", strerror(errno));
+    for (int i = 0; i < arg_idx; i++) free(args[i]);
+    free(args);
+    return -1;
+  }
+  if (pipe(fex_stderr_pipe) == -1) {
+    FEX_LOG(ERROR, "Failed to create stderr pipe: %s", strerror(errno));
+    close(fex_stdout_pipe[0]);
+    close(fex_stdout_pipe[1]);
+    fex_stdout_pipe[0] = fex_stdout_pipe[1] = -1;
+    for (int i = 0; i < arg_idx; i++) free(args[i]);
+    free(args);
     return -1;
   }
   
   pid_t pid = fork();
   if (pid == -1) {
     FEX_LOG(ERROR, "Failed to fork: %s", strerror(errno));
+    close(fex_stdout_pipe[0]);
+    close(fex_stdout_pipe[1]);
+    close(fex_stderr_pipe[0]);
+    close(fex_stderr_pipe[1]);
+    fex_stdout_pipe[0] = fex_stdout_pipe[1] = -1;
+    fex_stderr_pipe[0] = fex_stderr_pipe[1] = -1;
+    for (int i = 0; i < arg_idx; i++) free(args[i]);
+    free(args);
     return -1;
   }
   
   if (pid == 0) {
-    // Child process
+    // Child process - async-signal-safe
     close(fex_stdout_pipe[0]);
     close(fex_stderr_pipe[0]);
     
@@ -160,55 +206,71 @@ Java_com_windroid_emu_core_FEXCoreWrapper_run(JNIEnv *env, jobject thiz, jint ar
       setenv("FEX_ROOTFS", rootfs_path, 1);
     }
     
-    // Build arguments: FEXLoader --rootfs <path> -- <binary> [args...]
-    char* args[argc + 5];
-    int arg_idx = 0;
-    args[arg_idx++] = fex_interpreter_path;
-    
-    if (strlen(rootfs_path) > 0) {
-      args[arg_idx++] = (char*)"--rootfs";
-      args[arg_idx++] = rootfs_path;
-    }
-    args[arg_idx++] = (char*)"--";
-    
-    for (int i = 0; i < argc; i++) {
-      jstring arg = (jstring)env->GetObjectArrayElement(argv, i);
-      const char* arg_str = env->GetStringUTFChars(arg, nullptr);
-      args[arg_idx++] = strdup(arg_str);
-      env->ReleaseStringUTFChars(arg, arg_str);
-    }
-    args[arg_idx] = nullptr;
-    
     execv(fex_interpreter_path, args);
     
     FEX_LOG(ERROR, "Failed to exec FEX binary %s: %s", fex_interpreter_path, strerror(errno));
     _exit(1);
   } else {
-    // Parent process
+    // Parent process - clean up duplicated args in parent
+    for (int i = 0; i < arg_idx; i++) free(args[i]);
+    free(args);
+
     fex_process_pid = pid;
     close(fex_stdout_pipe[1]);
     close(fex_stderr_pipe[1]);
+    fex_stdout_pipe[1] = -1;
+    fex_stderr_pipe[1] = -1;
     
     FEX_LOG(INFO, "FEX process started with PID: %d", pid);
     
     char buffer[4096];
-    ssize_t bytes_read;
-    
-    while ((bytes_read = read(fex_stdout_pipe[0], buffer, sizeof(buffer) - 1)) > 0) {
-      buffer[bytes_read] = '\0';
-      FEX_LOG(INFO, "[FEX stdout] %s", buffer);
-    }
-    
-    while ((bytes_read = read(fex_stderr_pipe[0], buffer, sizeof(buffer) - 1)) > 0) {
-      buffer[bytes_read] = '\0';
-      FEX_LOG(ERROR, "[FEX stderr] %s", buffer);
+    struct pollfd fds[2];
+    fds[0].fd = fex_stdout_pipe[0];
+    fds[0].events = POLLIN;
+    fds[1].fd = fex_stderr_pipe[0];
+    fds[1].events = POLLIN;
+    int open_pipes = 2;
+
+    // Use poll to read both pipes concurrently, preventing buffer deadlocks
+    while (open_pipes > 0) {
+      int ret = poll(fds, 2, -1);
+      if (ret < 0) {
+        if (errno == EINTR) continue;
+        break;
+      }
+
+      if (fds[0].fd >= 0 && (fds[0].revents & (POLLIN | POLLHUP | POLLERR))) {
+        ssize_t bytes_read = read(fds[0].fd, buffer, sizeof(buffer) - 1);
+        if (bytes_read > 0) {
+          buffer[bytes_read] = '\0';
+          FEX_LOG(INFO, "[FEX stdout] %s", buffer);
+        } else {
+          close(fds[0].fd);
+          fds[0].fd = -1;
+          fex_stdout_pipe[0] = -1;
+          open_pipes--;
+        }
+      }
+
+      if (fds[1].fd >= 0 && (fds[1].revents & (POLLIN | POLLHUP | POLLERR))) {
+        ssize_t bytes_read = read(fds[1].fd, buffer, sizeof(buffer) - 1);
+        if (bytes_read > 0) {
+          buffer[bytes_read] = '\0';
+          FEX_LOG(ERROR, "[FEX stderr] %s", buffer);
+        } else {
+          close(fds[1].fd);
+          fds[1].fd = -1;
+          fex_stderr_pipe[0] = -1;
+          open_pipes--;
+        }
+      }
     }
     
     int status;
     waitpid(pid, &status, 0);
     
-    close(fex_stdout_pipe[0]);
-    close(fex_stderr_pipe[0]);
+    if (fex_stdout_pipe[0] != -1) close(fex_stdout_pipe[0]);
+    if (fex_stderr_pipe[0] != -1) close(fex_stderr_pipe[0]);
     fex_stdout_pipe[0] = fex_stdout_pipe[1] = -1;
     fex_stderr_pipe[0] = fex_stderr_pipe[1] = -1;
     fex_process_pid = -1;

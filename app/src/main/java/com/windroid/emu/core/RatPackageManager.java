@@ -82,10 +82,12 @@ public class RatPackageManager {
 
         progressBarValue = 0;
 
-        runCommand("chmod -R 700 " + extractDir, false);
-        runCommand("sh " + extractDir + "/makeSymlinks.sh", false);
-
-        new File(extractDir, "makeSymlinks.sh").delete();
+        runCommand("chmod -R 700 '" + extractDir.replace("'", "'\\''") + "'", false);
+        File symlinksScript = new File(extractDir, "makeSymlinks.sh");
+        if (symlinksScript.exists()) {
+            runCommand("sh '" + symlinksScript.getPath().replace("'", "'\\''") + "'", false);
+            symlinksScript.delete();
+        }
 
         switch (ratPackage.category) {
             case "rootfs" -> {

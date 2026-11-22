@@ -869,20 +869,24 @@ public class MainActivity extends AppCompatActivity {
                     "if [ \"$1\" = \"--\" ]; then\n" +
                     "    shift\n" +
                     "fi\n\n" +
-                    "BOX64_BIN=\"\"\n" +
-                    "if command -v box64 >/dev/null 2>&1; then\n" +
-                    "    BOX64_BIN=\"$(command -v box64)\"\n" +
+                    "FEX_BIN=\"\"\n" +
+                    "if command -v FEX >/dev/null 2>&1; then\n" +
+                    "    FEX_BIN=\"$(command -v FEX)\"\n" +
                     "fi\n\n" +
-                    "if [ -z \"$BOX64_BIN\" ] || [ ! -x \"$BOX64_BIN\" ]; then\n" +
-                    "    for candidate in /data/data/com.windroid.emu/files/packages/Box64*/files/usr/bin/box64; do\n" +
+                    "if [ -z \"$FEX_BIN\" ] || [ ! -x \"$FEX_BIN\" ]; then\n" +
+                    "    for candidate in /data/data/com.windroid.emu/files/packages/FEXCore*/files/usr/bin/FEX \\\n" +
+                    "                     /data/data/com.windroid.emu/files/packages/fexcore*/files/usr/bin/FEX \\\n" +
+                    "                     /data/data/com.windroid.emu/files/usr/bin/FEX; do\n" +
                     "        if [ -x \"$candidate\" ]; then\n" +
-                    "            BOX64_BIN=\"$candidate\"\n" +
+                    "            FEX_BIN=\"$candidate\"\n" +
                     "            break\n" +
                     "        fi\n" +
                     "    done\n" +
                     "fi\n\n" +
-                    "if [ -n \"$BOX64_BIN\" ] && [ -x \"$BOX64_BIN\" ]; then\n" +
-                    "    exec \"$BOX64_BIN\" \"$@\"\n" +
+                    "if [ -n \"$FEX_BIN\" ] && [ -x \"$FEX_BIN\" ]; then\n" +
+                    "    exec \"$FEX_BIN\" \"$@\"\n" +
+                    "elif [ -x \"/data/data/com.windroid.emu/files/usr/bin/FEXInterpreter\" ]; then\n" +
+                    "    exec \"/data/data/com.windroid.emu/files/usr/bin/FEXInterpreter\" \"$@\"\n" +
                     "else\n" +
                     "    exec \"$@\"\n" +
                     "fi\n";

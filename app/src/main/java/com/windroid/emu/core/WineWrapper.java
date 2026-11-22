@@ -109,26 +109,34 @@ public class WineWrapper {
     }
 
     private static boolean isProcessRunning(String name) {
-        File[] processes = new File("/proc").listFiles();
+        File procDir = new File("/proc");
+        File[] processes = procDir.listFiles();
         if (processes == null)
             return false;
 
-        for (File process : processes) {
-            if (process.isDirectory()) {
-                try {
-                    // Fast check: just read cmdline, don't follow symlinks or read stats yet
-                    File cmdlineFile = new File(process, "cmdline");
-                    if (cmdlineFile.exists()) {
-                        byte[] cmdlineBytes = Files.readAllBytes(cmdlineFile.toPath());
-                        String cmdline = new String(cmdlineBytes).replace('\0', ' ');
+        String target = name.toLowerCase();
+        byte[] buffer = new byte[512];
 
-                        if (cmdline.toLowerCase().contains(name.toLowerCase())) {
-                            return true;
-                        }
+        for (File process : processes) {
+            String dirName = process.getName();
+            // Fast filter: only examine numeric PID directories
+            if (dirName.isEmpty() || !Character.isDigit(dirName.charAt(0))) {
+                continue;
+            }
+
+            File cmdlineFile = new File(process, "cmdline");
+            if (!cmdlineFile.exists()) continue;
+
+            try (java.io.FileInputStream fis = new java.io.FileInputStream(cmdlineFile)) {
+                int read = fis.read(buffer);
+                if (read > 0) {
+                    String cmdline = new String(buffer, 0, read).replace('\0', ' ').toLowerCase();
+                    if (cmdline.contains(target)) {
+                        return true;
                     }
-                } catch (IOException | NumberFormatException ignored) {
-                    // Process might have died or access denied
                 }
+            } catch (IOException | NumberFormatException ignored) {
+                // Process might have terminated or permission denied
             }
         }
         return false;
@@ -142,8 +150,8 @@ public class WineWrapper {
         String wineBin = ratPackagesDir + "/" + selectedWine + "/files/wine/bin/wine";
 
         runCommand(
-                ((cwd != null) ? "cd " + cwd + ";" : "") + getEnv() + "WINEPREFIX='" + winePrefixesDir + "/"
-                        + winePrefix + "' " + getEmulatorRunner() + " " + wineBin + " " + args,
+                ((cwd != null) ? "cd '" + getSanitizedPath(cwd) + "';" : "") + getEnv() + "WINEPREFIX='" + getSanitizedPath(winePrefixesDir + "/"
+                        + winePrefix) + "' " + getEmulatorRunner() + " '" + getSanitizedPath(wineBin) + "' " + args,
                 true);
     }
 
@@ -155,7 +163,7 @@ public class WineWrapper {
     public static void killAll() {
         String wineserverBin = ratPackagesDir + "/" + selectedWine + "/files/wine/bin/wineserver";
 
-        runCommand(getEnv() + "WINEPREFIX='" + winePrefixesDir + "/" + winePrefix + "' " + getEmulatorRunner() + " " + wineserverBin + " -k",
+        runCommand(getEnv() + "WINEPREFIX='" + getSanitizedPath(winePrefixesDir + "/" + winePrefix) + "' " + getEmulatorRunner() + " '" + getSanitizedPath(wineserverBin) + "' -k",
                 false);
         runCommand("pkill -9 -f .exe", false);
         runCommand("pkill -9 -f wineserver", false);
@@ -180,7 +188,9 @@ public class WineWrapper {
     }
 
     public static void addDrive(String path) {
-        runCommand("ln -sf " + path + " " + wineDisksFolder + "/" + getAvailableDisks().get(0) + ":", false);
+        List<String> available = getAvailableDisks();
+        if (available.isEmpty()) return;
+        runCommand("ln -sf '" + getSanitizedPath(path) + "' '" + getSanitizedPath(wineDisksFolder + "/" + available.get(0) + ":") + "'", false);
     }
 
     private static List<String> getAvailableDisks() {

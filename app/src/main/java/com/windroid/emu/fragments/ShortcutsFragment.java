@@ -1160,4 +1160,10 @@ public class ShortcutsFragment extends Fragment {
             shortcutManager.requestPinShortcut(pinShortcutInfo, successCallback.getIntentSender());
         }
     }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        recyclerView = null;
+    }
 }

@@ -59,6 +59,9 @@ static void thread_signal_handler(__unused int signum) {
     close(sockfd);
     sockfd = -1;
   }
+  if (jvm != NULL) {
+    (*jvm)->DetachCurrentThread(jvm);
+  }
   pthread_exit(NULL);
 }
 
@@ -69,6 +72,16 @@ void *controller_update_thread(__unused void *param) {
   sa.sa_flags = 0;
   sigaction(SIGUSR2, &sa, NULL);
 
+  JNIEnv *jniEnv = NULL;
+  int threadAttached = 0;
+  if (jvm != NULL) {
+    if ((*jvm)->GetEnv(jvm, (void **)&jniEnv, JNI_VERSION_1_6) == JNI_EDETACHED) {
+      if ((*jvm)->AttachCurrentThread(jvm, &jniEnv, NULL) == 0) {
+        threadAttached = 1;
+      }
+    }
+  }
+
   struct sockaddr_in serverAddr, clientAddr;
   socklen_t addrLen = sizeof(clientAddr);
   uint8_t buffer[BUFFER_SIZE];
@@ -77,6 +90,9 @@ void *controller_update_thread(__unused void *param) {
   if (sockfd < 0) {
     log(ERROR, "Error on creating server.");
     inputServerRunning = 0;
+    if (threadAttached && jvm != NULL) {
+      (*jvm)->DetachCurrentThread(jvm);
+    }
     pthread_exit(NULL);
   }
 
@@ -93,7 +109,7 @@ void *controller_update_thread(__unused void *param) {
 
   memset(&serverAddr, 0, sizeof(serverAddr));
   serverAddr.sin_family = AF_INET;
-  serverAddr.sin_addr.s_addr = INADDR_ANY;
+  serverAddr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
   serverAddr.sin_port = htons(CLIENT_PORT);
 
   if (bind(sockfd, (struct sockaddr *)&serverAddr, sizeof(serverAddr)) < 0) {
@@ -101,6 +117,9 @@ void *controller_update_thread(__unused void *param) {
     close(sockfd);
     sockfd = -1;
     inputServerRunning = 0;
+    if (threadAttached && jvm != NULL) {
+      (*jvm)->DetachCurrentThread(jvm);
+    }
     pthread_exit(NULL);
   }
 
@@ -137,18 +156,8 @@ void *controller_update_thread(__unused void *param) {
         // Only update if intensity changed
         if (maxVibration != currentVibrationIntensity) {
           currentVibrationIntensity = maxVibration;
-          JNIEnv *jniEnv;
-          int getEnvStat = (*jvm)->GetEnv(jvm, (void **)&jniEnv, JNI_VERSION_1_6);
-          int attached = 0;
-          if (getEnvStat == JNI_EDETACHED) {
-            (*jvm)->AttachCurrentThread(jvm, &jniEnv, NULL);
-            attached = 1;
-          }
           if (jniEnv != NULL) {
             (*jniEnv)->CallStaticVoidMethod(jniEnv, controllerUtilsClass, updateVibrationMethod, (jint)maxVibration);
-            if (attached) {
-              (*jvm)->DetachCurrentThread(jvm);
-            }
           }
         }
       }
@@ -191,10 +200,11 @@ void *controller_update_thread(__unused void *param) {
       sendto(sockfd, buffer, BUFFER_SIZE, 0, (struct sockaddr *)&clientAddr,
              addrLen);
     }
-
-    usleep(2000);
   }
 
+  if (threadAttached && jvm != NULL) {
+    (*jvm)->DetachCurrentThread(jvm);
+  }
   pthread_exit(NULL);
 }
 
@@ -332,6 +342,9 @@ JNIEXPORT void JNICALL
 Java_com_windroid_emu_controller_ControllerUtils_nativeInitVibration(
     JNIEnv *env, jobject cls) {
   (*env)->GetJavaVM(env, &jvm);
+  if (controllerUtilsClass != NULL) {
+    (*env)->DeleteGlobalRef(env, controllerUtilsClass);
+  }
   controllerUtilsClass = (*env)->NewGlobalRef(env, cls);
   updateVibrationMethod = (*env)->GetStaticMethodID(env, controllerUtilsClass, "updateVibration", "(I)V");
 }

@@ -387,6 +387,7 @@ public class EmulationActivity extends AppCompatActivity implements View.OnApply
         });
 
         LorieView lorieView = findViewById(R.id.lorieView);
+        ControllerUtils.setLorieView(lorieView);
         View lorieParent = (View) lorieView.getParent();
 
         Set<Integer> pressedKeys = new HashSet<>();
@@ -577,6 +578,7 @@ public class EmulationActivity extends AppCompatActivity implements View.OnApply
     @Override
     protected void onDestroy() {
         stopInputServer();
+        ControllerUtils.setLorieView(null);
 
         // Only unregister if it was actually registered
         if (isReceiverRegistered) {
@@ -587,6 +589,10 @@ public class EmulationActivity extends AppCompatActivity implements View.OnApply
         // Unregister preference change listener
         if (preferences != null) {
             preferences.unregisterOnSharedPreferenceChangeListener(preferencesChangedListener);
+        }
+
+        if (instance == this) {
+            instance = null;
         }
         
         super.onDestroy();

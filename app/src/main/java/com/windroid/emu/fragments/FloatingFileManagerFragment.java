@@ -439,4 +439,11 @@ public class FloatingFileManagerFragment extends DialogFragment {
             }
         });
     }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        recyclerView = null;
+        fileList.clear();
+    }
 }
