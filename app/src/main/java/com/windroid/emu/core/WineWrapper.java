@@ -25,8 +25,15 @@ public class WineWrapper {
     private static final String TAG = "WineWrapper";
     public static final String IS_BOX64 = deviceArch.equals("x86_64") ? "" : "box64";
 
+    public static boolean isArm64Wine() {
+        if (selectedWine == null || selectedWine.isEmpty()) {
+            return false;
+        }
+        return new File(ratPackagesDir + "/" + selectedWine + "/files/wine/lib/wine/aarch64-unix").isDirectory();
+    }
+
     public static String getEmulatorRunner() {
-        if (deviceArch.equals("x86_64")) {
+        if (deviceArch.equals("x86_64") || isArm64Wine()) {
             return "";
         }
         if ("FEXCore".equals(selectedEmulator)) {

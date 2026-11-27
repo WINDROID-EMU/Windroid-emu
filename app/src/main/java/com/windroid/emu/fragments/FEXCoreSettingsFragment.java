@@ -4,7 +4,6 @@ import static com.windroid.emu.activities.GeneralSettingsActivity.FEX_MULTI_BLOC
 import static com.windroid.emu.activities.GeneralSettingsActivity.FEX_SILENT_LOG;
 import static com.windroid.emu.activities.GeneralSettingsActivity.FEX_SMC_CHECKS;
 import static com.windroid.emu.activities.GeneralSettingsActivity.FEX_TSO_ENABLED;
-import static com.windroid.emu.activities.GeneralSettingsActivity.FEX_VECTOR_WIDTH;
 import static com.windroid.emu.activities.GeneralSettingsActivity.FEX_X87_REDUCED_PRECISION;
 import static com.windroid.emu.activities.GeneralSettingsActivity.SPINNER;
 import static com.windroid.emu.activities.GeneralSettingsActivity.SWITCH;
@@ -55,7 +54,6 @@ public class FEXCoreSettingsFragment extends Fragment {
         addToAdapter(R.string.fex_x87_reduced_precision, R.string.fex_x87_reduced_precision_desc, null, SWITCH, FEX_X87_REDUCED_PRECISION);
         addToAdapter(R.string.fex_silent_log, R.string.fex_silent_log_desc, null, SWITCH, FEX_SILENT_LOG);
         addToAdapter(R.string.fex_smc_checks, R.string.fex_smc_checks_desc, new String[]{ "none", "app", "mtrack" }, SPINNER, FEX_SMC_CHECKS);
-        addToAdapter(R.string.fex_vector_width, R.string.fex_vector_width_desc, new String[]{ "128", "256" }, SPINNER, FEX_VECTOR_WIDTH);
     }
 
     private void addToAdapter(int titleId, int descriptionId, String[] values, int type, String keyId) {

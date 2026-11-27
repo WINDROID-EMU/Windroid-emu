@@ -393,8 +393,6 @@ public class GeneralSettingsActivity extends AppCompatActivity {
     public final static boolean FEX_SILENT_LOG_DEFAULT_VALUE = true;
     public final static String FEX_SMC_CHECKS = "FEX_SMCCHECKS";
     public final static String FEX_SMC_CHECKS_DEFAULT_VALUE = "app";
-    public final static String FEX_VECTOR_WIDTH = "FEX_VECTOR_WIDTH";
-    public final static String FEX_VECTOR_WIDTH_DEFAULT_VALUE = "128";
     public final static String SELECTED_VULKAN_DRIVER = "selectedVulkanDriver";
     public final static String SELECTED_WINE_PREFIX = "selectedWinePrefix";
     public final static String SELECTED_TU_DEBUG_PRESET = "selectedTuDebugPreset";

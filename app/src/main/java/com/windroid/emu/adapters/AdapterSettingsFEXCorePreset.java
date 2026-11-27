@@ -4,7 +4,6 @@ import static com.windroid.emu.activities.GeneralSettingsActivity.FEX_MULTI_BLOC
 import static com.windroid.emu.activities.GeneralSettingsActivity.FEX_SILENT_LOG;
 import static com.windroid.emu.activities.GeneralSettingsActivity.FEX_SMC_CHECKS;
 import static com.windroid.emu.activities.GeneralSettingsActivity.FEX_TSO_ENABLED;
-import static com.windroid.emu.activities.GeneralSettingsActivity.FEX_VECTOR_WIDTH;
 import static com.windroid.emu.activities.GeneralSettingsActivity.FEX_X87_REDUCED_PRECISION;
 import static com.windroid.emu.activities.GeneralSettingsActivity.SPINNER;
 import static com.windroid.emu.activities.GeneralSettingsActivity.SWITCH;
@@ -13,13 +12,11 @@ import static com.windroid.emu.fragments.FEXCorePresetManagerFragment.getFEXMult
 import static com.windroid.emu.fragments.FEXCorePresetManagerFragment.getFEXSilentLog;
 import static com.windroid.emu.fragments.FEXCorePresetManagerFragment.getFEXSmcChecks;
 import static com.windroid.emu.fragments.FEXCorePresetManagerFragment.getFEXTsoEnabled;
-import static com.windroid.emu.fragments.FEXCorePresetManagerFragment.getFEXVectorWidth;
 import static com.windroid.emu.fragments.FEXCorePresetManagerFragment.getFEXX87ReducedPrecision;
 import static com.windroid.emu.fragments.FEXCorePresetManagerFragment.putFEXMultiBlock;
 import static com.windroid.emu.fragments.FEXCorePresetManagerFragment.putFEXSilentLog;
 import static com.windroid.emu.fragments.FEXCorePresetManagerFragment.putFEXSmcChecks;
 import static com.windroid.emu.fragments.FEXCorePresetManagerFragment.putFEXTsoEnabled;
-import static com.windroid.emu.fragments.FEXCorePresetManagerFragment.putFEXVectorWidth;
 import static com.windroid.emu.fragments.FEXCorePresetManagerFragment.putFEXX87ReducedPrecision;
 
 import android.view.LayoutInflater;
@@ -105,7 +102,6 @@ public class AdapterSettingsFEXCorePreset extends RecyclerView.Adapter<AdapterSe
 
                 String selectedItem = switch (item.key) {
                     case FEX_SMC_CHECKS -> getFEXSmcChecks(clickedPresetName);
-                    case FEX_VECTOR_WIDTH -> getFEXVectorWidth(clickedPresetName);
                     default -> "";
                 };
 
@@ -119,7 +115,6 @@ public class AdapterSettingsFEXCorePreset extends RecyclerView.Adapter<AdapterSe
                         String chosen = item.spinnerOptions[i];
                         switch (item.key) {
                             case FEX_SMC_CHECKS -> putFEXSmcChecks(clickedPresetName, chosen);
-                            case FEX_VECTOR_WIDTH -> putFEXVectorWidth(clickedPresetName, chosen);
                         }
                     }
 

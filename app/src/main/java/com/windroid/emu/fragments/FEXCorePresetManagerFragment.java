@@ -4,7 +4,6 @@ import static com.windroid.emu.activities.GeneralSettingsActivity.FEX_MULTI_BLOC
 import static com.windroid.emu.activities.GeneralSettingsActivity.FEX_SILENT_LOG_DEFAULT_VALUE;
 import static com.windroid.emu.activities.GeneralSettingsActivity.FEX_SMC_CHECKS_DEFAULT_VALUE;
 import static com.windroid.emu.activities.GeneralSettingsActivity.FEX_TSO_ENABLED_DEFAULT_VALUE;
-import static com.windroid.emu.activities.GeneralSettingsActivity.FEX_VECTOR_WIDTH_DEFAULT_VALUE;
 import static com.windroid.emu.activities.GeneralSettingsActivity.FEX_X87_REDUCED_PRECISION_DEFAULT_VALUE;
 import static com.windroid.emu.activities.GeneralSettingsActivity.SELECTED_FEXCORE_PRESET;
 import static com.windroid.emu.activities.MainActivity.gson;
@@ -198,9 +197,9 @@ public class FEXCorePresetManagerFragment extends Fragment {
 
     private static ArrayList<FEXCorePreset> getDefaultPresets() {
         ArrayList<FEXCorePreset> defaults = new ArrayList<>();
-        defaults.add(new FEXCorePreset("Balanced", true, true, true, true, "app", "128"));
-        defaults.add(new FEXCorePreset("Compatibility", true, true, false, false, "mtrack", "128"));
-        defaults.add(new FEXCorePreset("Performance", false, true, true, true, "none", "128"));
+        defaults.add(new FEXCorePreset("Balanced", true, true, true, true, "app"));
+        defaults.add(new FEXCorePreset("Compatibility", true, true, false, false, "mtrack"));
+        defaults.add(new FEXCorePreset("Performance", false, true, true, true, "none"));
         return defaults;
     }
 
@@ -264,18 +263,6 @@ public class FEXCorePresetManagerFragment extends Fragment {
         saveFEXCorePresets();
     }
 
-    public static String getFEXVectorWidth(String name) {
-        int index = IntStream.range(0, presetList.size()).filter(i -> presetList.get(i).name.equals(name)).findFirst().orElse(-1);
-        return index != -1 ? presetList.get(index).fexVectorWidth : FEX_VECTOR_WIDTH_DEFAULT_VALUE;
-    }
-
-    public static void putFEXVectorWidth(String name, String value) {
-        int index = IntStream.range(0, presetList.size()).filter(i -> presetList.get(i).name.equals(name)).findFirst().orElse(-1);
-        if (index == -1) return;
-        presetList.get(index).fexVectorWidth = value;
-        saveFEXCorePresets();
-    }
-
     public static class FEXCorePreset {
         public String name;
         public boolean fexTsoEnabled = true;
@@ -283,20 +270,18 @@ public class FEXCorePresetManagerFragment extends Fragment {
         public boolean fexX87ReducedPrecision = false;
         public boolean fexSilentLog = true;
         public String fexSmcChecks = "app";
-        public String fexVectorWidth = "128";
 
         public FEXCorePreset(String name) {
             this.name = name;
         }
 
-        public FEXCorePreset(String name, boolean tso, boolean multiBlock, boolean x87Reduced, boolean silentLog, String smc, String vectorWidth) {
+        public FEXCorePreset(String name, boolean tso, boolean multiBlock, boolean x87Reduced, boolean silentLog, String smc) {
             this.name = name;
             this.fexTsoEnabled = tso;
             this.fexMultiBlock = multiBlock;
             this.fexX87ReducedPrecision = x87Reduced;
             this.fexSilentLog = silentLog;
             this.fexSmcChecks = smc;
-            this.fexVectorWidth = vectorWidth;
         }
     }
 }

@@ -29,7 +29,6 @@ import static com.windroid.emu.fragments.FEXCorePresetManagerFragment.getFEXMult
 import static com.windroid.emu.fragments.FEXCorePresetManagerFragment.getFEXSilentLog;
 import static com.windroid.emu.fragments.FEXCorePresetManagerFragment.getFEXSmcChecks;
 import static com.windroid.emu.fragments.FEXCorePresetManagerFragment.getFEXTsoEnabled;
-import static com.windroid.emu.fragments.FEXCorePresetManagerFragment.getFEXVectorWidth;
 import static com.windroid.emu.fragments.FEXCorePresetManagerFragment.getFEXX87ReducedPrecision;
 import static com.windroid.emu.fragments.ShortcutsFragment.getEmulator;
 import static com.windroid.emu.fragments.ShortcutsFragment.getFEXCorePreset;
@@ -1013,11 +1012,64 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        // 3. Garantir que a pasta interna de sockets do wineserver seja 0700 (requisito de segurança do Wine)
+        // 2.5. Garantir DLLs 32-bit (i386-windows) em syswow64 para jogos WoW64
+        if (selectedWineDir != null && selectedWineDir.exists() && syswow64.exists()) {
+            File syswow64Kernel32 = new File(syswow64, "kernel32.dll");
+            File wineI386Win = new File(selectedWineDir, "files/wine/lib/wine/i386-windows");
+            if (!syswow64Kernel32.exists() && wineI386Win.exists()) {
+                runCommand("cp -n \"" + wineI386Win.getAbsolutePath() + "\"/* \"" + syswow64.getAbsolutePath() + "/\" 2>/dev/null || true", false);
+            }
+        }
+
+        // 3. Configurar o registro do Wine para usar wow64fex.dll (x86) e arm64ecfex.dll (amd64/ARM64EC)
+        configureFEXCoreRegistry(winePrefix);
+
+        // 4. Garantir que a pasta interna de sockets do wineserver seja 0700 (requisito de segurança do Wine)
         File wineserverDir = new File(winePrefix, ".wineserver");
         if (wineserverDir.exists()) {
             runCommand("chmod -R 700 \"" + wineserverDir.getAbsolutePath() + "\"", false);
         }
+    }
+
+    private static void configureFEXCoreRegistry(File winePrefix) {
+        File systemReg = new File(winePrefix, "system.reg");
+        if (!systemReg.exists()) {
+            return;
+        }
+        try {
+            String content = new String(java.nio.file.Files.readAllBytes(systemReg.toPath()), java.nio.charset.StandardCharsets.UTF_8);
+            String updated = content;
+
+            updated = setRegistryDefaultValue(updated, "[Software\\\\Microsoft\\\\Wow64\\\\amd64]", "arm64ecfex.dll");
+            updated = setRegistryDefaultValue(updated, "[Software\\\\Microsoft\\\\Wow64\\\\x86]", "wow64fex.dll");
+
+            if (!updated.equals(content)) {
+                java.nio.file.Files.write(systemReg.toPath(), updated.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+        } catch (IOException e) {
+            Log.e("MainActivity", "Failed to configure FEXCore Wow64 registry entries", e);
+        }
+    }
+
+    private static String setRegistryDefaultValue(String regContent, String sectionHeader, String dllName) {
+        int sectionIdx = regContent.indexOf(sectionHeader);
+        if (sectionIdx != -1) {
+            int lineEnd = regContent.indexOf('\n', sectionIdx);
+            if (lineEnd == -1) lineEnd = regContent.length();
+            int nextSection = regContent.indexOf("\n[", lineEnd);
+            if (nextSection == -1) nextSection = regContent.length();
+
+            String sectionBody = regContent.substring(lineEnd, nextSection);
+            if (sectionBody.contains("@=\"" + dllName + "\"")) {
+                return regContent;
+            }
+            String newBody = sectionBody.replaceFirst("@=\"[^\"]*\"", "@=\"" + dllName + "\"");
+            if (newBody.equals(sectionBody)) {
+                newBody = "\n@=\"" + dllName + "\"" + sectionBody;
+            }
+            return regContent.substring(0, lineEnd) + newBody + regContent.substring(nextSection);
+        }
+        return regContent + "\n" + sectionHeader + "\n@=\"" + dllName + "\"\n";
     }
 
     private void runWine(String exePath, String exeArguments) {
@@ -1323,7 +1375,6 @@ public class MainActivity extends AppCompatActivity {
     public static boolean fexX87ReducedPrecision = false;
     public static boolean fexSilentLog = true;
     public static String fexSmcChecks = "app";
-    public static String fexVectorWidth = "128";
     public static String selectedD3DXRenderer = null;
     public static String selectedWineD3D = null;
     public static String selectedDXVK = null;
@@ -1635,7 +1686,6 @@ public class MainActivity extends AppCompatActivity {
         fexX87ReducedPrecision = getFEXX87ReducedPrecision(selectedFEXPreset);
         fexSilentLog = getFEXSilentLog(selectedFEXPreset);
         fexSmcChecks = getFEXSmcChecks(selectedFEXPreset);
-        fexVectorWidth = getFEXVectorWidth(selectedFEXPreset);
     }
 
     public static void copyFile(InputStream input, OutputStream out) throws IOException {

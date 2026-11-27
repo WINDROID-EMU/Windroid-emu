@@ -42,7 +42,6 @@ import static com.windroid.emu.activities.MainActivity.fexMultiBlock;
 import static com.windroid.emu.activities.MainActivity.fexX87ReducedPrecision;
 import static com.windroid.emu.activities.MainActivity.fexSilentLog;
 import static com.windroid.emu.activities.MainActivity.fexSmcChecks;
-import static com.windroid.emu.activities.MainActivity.fexVectorWidth;
 import static com.windroid.emu.activities.MainActivity.selectedDXVKHud;
 import static com.windroid.emu.activities.MainActivity.selectedGLProfile;
 import static com.windroid.emu.activities.MainActivity.selectedMesaVkWsiPresentMode;
@@ -118,7 +117,7 @@ public class EnvVars {
         vars.add("DISPLAY=:0");
         vars.add("PULSE_LATENCY_MSEC=60");
         String adrenoDriverDir = (useAdrenoTools && adrenoToolsDriverFile != null) ? (":" + adrenoToolsDriverFile.getParent()) : "";
-        vars.add("LD_LIBRARY_PATH='/system/lib64:" + usrDir + "/lib" + adrenoDriverDir + "'");
+        vars.add("LD_LIBRARY_PATH='" + usrDir + "/lib:/system/lib64" + adrenoDriverDir + "'");
         String fexBinPath = (selectedFEXCore != null && !selectedFEXCore.isEmpty()) ? (ratPackagesDir + "/" + selectedFEXCore + "/files/usr/bin") : "";
         String box64BinPath = (selectedBox64 != null && !selectedBox64.isEmpty()) ? (ratPackagesDir + "/" + selectedBox64 + "/files/usr/bin") : "";
         String emulatorBinPath = "FEXCore".equals(selectedEmulator)
@@ -236,7 +235,6 @@ public class EnvVars {
                 vars.add("FEX_X87REDUCEDPRECISION=" + (fexX87ReducedPrecision ? "1" : "0"));
                 vars.add("FEX_SILENTLOG=" + (fexSilentLog ? "1" : "0"));
                 vars.add("FEX_SMCCHECKS=" + (fexSmcChecks != null ? fexSmcChecks : "app"));
-                vars.add("FEX_VECTOR_WIDTH=" + (fexVectorWidth != null ? fexVectorWidth : "128"));
             } else {
                 vars.add("BOX64_LOG=" + box64LogLevel);
 
