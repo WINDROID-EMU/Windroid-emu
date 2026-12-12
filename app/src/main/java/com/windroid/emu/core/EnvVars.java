@@ -116,15 +116,22 @@ public class EnvVars {
         vars.add("XDG_CONFIG_HOME='" + homeDir + "/.config'");
         vars.add("DISPLAY=:0");
         vars.add("PULSE_LATENCY_MSEC=60");
+        String effectiveEmulator = WineWrapper.getEffectiveEmulator();
+        boolean arm64Wine = WineWrapper.isArm64Wine();
         String adrenoDriverDir = (useAdrenoTools && adrenoToolsDriverFile != null) ? (":" + adrenoToolsDriverFile.getParent()) : "";
-        vars.add("LD_LIBRARY_PATH='" + usrDir + "/lib:/system/lib64" + adrenoDriverDir + "'");
+        String fexLibPath = ("FEXCore".equals(effectiveEmulator) && selectedFEXCore != null && !selectedFEXCore.isEmpty())
+                ? (":" + ratPackagesDir + "/" + selectedFEXCore + "/files/usr/lib") : "";
+        String wineUnixLibPath = (arm64Wine && selectedWine != null && !selectedWine.isEmpty())
+                ? (":" + ratPackagesDir + "/" + selectedWine + "/files/wine/lib/wine/aarch64-unix") : "";
+        vars.add("LD_LIBRARY_PATH='" + usrDir + "/lib:/system/lib64" + fexLibPath + wineUnixLibPath + adrenoDriverDir + "'");
         String fexBinPath = (selectedFEXCore != null && !selectedFEXCore.isEmpty()) ? (ratPackagesDir + "/" + selectedFEXCore + "/files/usr/bin") : "";
         String box64BinPath = (selectedBox64 != null && !selectedBox64.isEmpty()) ? (ratPackagesDir + "/" + selectedBox64 + "/files/usr/bin") : "";
-        String emulatorBinPath = "FEXCore".equals(selectedEmulator)
+        String emulatorBinPath = "FEXCore".equals(effectiveEmulator)
                 ? (fexBinPath + (!box64BinPath.isEmpty() ? ":" + box64BinPath : ""))
                 : box64BinPath;
+        String wineUnixSubdir = arm64Wine ? "aarch64-unix" : "x86_64-unix";
         vars.add("PATH='$PATH:" + usrDir + "/bin:" + ratPackagesDir + "/" + selectedWine + "/files/wine/bin:"
-                + ratPackagesDir + "/" + selectedWine + "/files/wine/lib/wine/x86_64-unix:" + emulatorBinPath + "'");
+                + ratPackagesDir + "/" + selectedWine + "/files/wine/lib/wine/" + wineUnixSubdir + ":" + emulatorBinPath + "'");
         vars.add("PREFIX='" + usrDir + "'");
         vars.add("MESA_SHADER_CACHE_DIR='" + homeDir + "/.cache'");
         vars.add("MESA_VK_WSI_PRESENT_MODE=" + selectedMesaVkWsiPresentMode);
@@ -228,13 +235,21 @@ public class EnvVars {
         vars.add("MANGOHUD_CONFIGFILE=" + usrDir + "/etc/MangoHud.conf");
 
         if (!deviceArch.equals("x86_64")) {
-            if ("FEXCore".equals(selectedEmulator)) {
+            if ("FEXCore".equals(effectiveEmulator)) {
+                String fexConfigDir = (selectedFEXCore != null && !selectedFEXCore.isEmpty())
+                        ? (ratPackagesDir + "/" + selectedFEXCore + "/files/usr/etc/fex-emu")
+                        : (usrDir + "/etc/fex-emu");
                 vars.add("FEX_ROOTFS=" + usrDir);
+                vars.add("FEX_CONFIG_DIR=" + fexConfigDir);
                 vars.add("FEX_TSOENABLED=" + (fexTsoEnabled ? "1" : "0"));
                 vars.add("FEX_MULTIBLOCK=" + (fexMultiBlock ? "1" : "0"));
                 vars.add("FEX_X87REDUCEDPRECISION=" + (fexX87ReducedPrecision ? "1" : "0"));
                 vars.add("FEX_SILENTLOG=" + (fexSilentLog ? "1" : "0"));
                 vars.add("FEX_SMCCHECKS=" + (fexSmcChecks != null ? fexSmcChecks : "app"));
+                if (arm64Wine) {
+                    vars.add("HODLL=wow64fex.dll");
+                    vars.add("HODLL64=arm64ecfex.dll");
+                }
             } else {
                 vars.add("BOX64_LOG=" + box64LogLevel);
 

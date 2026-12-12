@@ -114,7 +114,8 @@ public class RatDownloaderFragment extends Fragment {
                     for (Map.Entry<String, RatPackageModel> entry : map.entrySet()) {
                         RatPackageModel value = entry.getValue();
 
-                        if (deviceArch.equals(value.architecture) || "any".equals(value.architecture)) {
+                        boolean isDualWine = "Wine".equals(value.category) && "aarch64".equals(deviceArch) && "x86_64".equals(value.architecture);
+                        if (deviceArch.equals(value.architecture) || "any".equals(value.architecture) || isDualWine) {
                             filteredMap.put(entry.getKey(), value);
                         }
                     }

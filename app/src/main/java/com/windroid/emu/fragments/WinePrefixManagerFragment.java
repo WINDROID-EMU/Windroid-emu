@@ -32,6 +32,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.windroid.emu.R;
 import com.windroid.emu.adapters.AdapterPreset;
+import com.windroid.emu.core.WineWrapper;
 
 import java.io.File;
 import java.io.FileWriter;
@@ -147,8 +148,9 @@ public class WinePrefixManagerFragment extends Fragment {
             }
 
             selectedWine = wineId;
+            boolean useFexForPrefix = WineWrapper.isArm64Wine(wineId) || "FEXCore".equals(selectedEmulator);
 
-            if ("FEXCore".equals(selectedEmulator)) {
+            if (useFexForPrefix) {
                 com.windroid.emu.activities.MainActivity.installFEXCoreLibs(name);
             }
 
@@ -198,7 +200,7 @@ public class WinePrefixManagerFragment extends Fragment {
             copyRecursively(new File(wineUtils, "OpenAL/x64"), system32);
             copyRecursively(new File(wineUtils, "OpenAL/x32"), syswow64);
 
-            if ("FEXCore".equals(selectedEmulator)) {
+            if (useFexForPrefix) {
                 com.windroid.emu.activities.MainActivity.installFEXCoreLibs(name);
             }
 

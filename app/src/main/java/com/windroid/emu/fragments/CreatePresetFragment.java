@@ -60,12 +60,26 @@ public class CreatePresetFragment extends DialogFragment {
                 wineVersionSpinner.setVisibility(View.VISIBLE);
 
                 ArrayList<String> winePackagesNames = new ArrayList<>();
+                boolean preferArm64Wine = "FEXCore".equals(com.windroid.emu.activities.MainActivity.selectedEmulator);
+                int defaultSelection = -1;
 
-                for (RatPackageManager.RatPackage ratPackage : winePackages) {
-                    winePackagesNames.add(ratPackage.getName());
+                for (int i = 0; i < winePackages.size(); i++) {
+                    RatPackageManager.RatPackage ratPackage = winePackages.get(i);
+                    boolean isArm64 = com.windroid.emu.core.WineWrapper.isArm64Wine(ratPackage.getFolderName());
+                    String displayName = ratPackage.getName();
+                    if (!displayName.contains("ARM64") && !displayName.contains("x86_64")) {
+                        displayName += isArm64 ? " [ARM64 - FEXCore]" : " [x86_64 - Box64]";
+                    }
+                    winePackagesNames.add(displayName);
+                    if (defaultSelection == -1 && isArm64 == preferArm64Wine) {
+                        defaultSelection = i;
+                    }
                 }
 
                 wineVersionSpinner.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, winePackagesNames));
+                if (!winePackagesNames.isEmpty()) {
+                    wineVersionSpinner.setSelection(Math.max(defaultSelection, 0));
+                }
             }
             case CONTROLLER_PRESET, VIRTUAL_CONTROLLER_PRESET, BOX64_PRESET, FEXCORE_PRESET -> {
                 wineVersionText.setVisibility(View.GONE);

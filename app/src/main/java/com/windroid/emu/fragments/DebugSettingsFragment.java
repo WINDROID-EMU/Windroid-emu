@@ -80,6 +80,14 @@ public class DebugSettingsFragment extends Fragment {
         );
 
         if (!deviceArch.equals("x86_64")) {
+            addToAdapter(R.string.translation_layer_title, R.string.translation_layer_desc,
+                    new String[] {
+                            com.windroid.emu.activities.GeneralSettingsActivity.EMULATOR_BOX64,
+                            com.windroid.emu.activities.GeneralSettingsActivity.EMULATOR_FEXCORE
+                    },
+                    SPINNER, com.windroid.emu.activities.GeneralSettingsActivity.EMULATOR_BOX64,
+                    com.windroid.emu.activities.GeneralSettingsActivity.SELECTED_EMULATOR
+            );
             addToAdapter(R.string.box64_log, R.string.box64_log_desc, new String[] { "0", "1" },
                     SPINNER, BOX64_LOG_DEFAULT_VALUE, BOX64_LOG
             );

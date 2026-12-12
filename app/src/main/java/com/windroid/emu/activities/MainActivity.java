@@ -923,7 +923,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     public static void installFEXCoreLibs(String winePrefixName) {
-        if (!"FEXCore".equals(selectedEmulator)) {
+        boolean arm64Wine = WineWrapper.isArm64Wine();
+        if (!"FEXCore".equals(selectedEmulator) && !arm64Wine) {
             return;
         }
 
@@ -945,6 +946,11 @@ public class MainActivity extends AppCompatActivity {
 
         // 0. Garantir presenca e permissao de execucao do launcher FEXLoader
         ensureFEXLoader(selectedFEXCoreDir);
+
+        // Somente injeta DLLs WoW64/ARM64EC e UnixLibs em Wine ARM64; Wine x86_64 usa Box64 (ou FEXLoader fallback)
+        if (!arm64Wine) {
+            return;
+        }
 
         File winePrefix = getWinePrefixFile(winePrefixName);
         File driveC = new File(winePrefix, "drive_c");
@@ -1255,7 +1261,15 @@ public class MainActivity extends AppCompatActivity {
 
         setSharedVars(this);
 
-        String wine = listRatPackages("Wine").get(0).getFolderName();
+        List<RatPackageManager.RatPackage> winePackages = listRatPackages("Wine");
+        String wine = winePackages.get(0).getFolderName();
+        boolean preferArm64Wine = "FEXCore".equals(selectedEmulator);
+        for (RatPackageManager.RatPackage pkg : winePackages) {
+            if (WineWrapper.isArm64Wine(pkg.getFolderName()) == preferArm64Wine) {
+                wine = pkg.getFolderName();
+                break;
+            }
+        }
         Intent createWinePrefixIntent = new Intent(ACTION_CREATE_WINE_PREFIX);
 
         createWinePrefixIntent.putExtra("wine", wine);

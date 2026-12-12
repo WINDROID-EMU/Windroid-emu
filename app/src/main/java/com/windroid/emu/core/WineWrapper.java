@@ -26,10 +26,21 @@ public class WineWrapper {
     public static final String IS_BOX64 = deviceArch.equals("x86_64") ? "" : "box64";
 
     public static boolean isArm64Wine() {
-        if (selectedWine == null || selectedWine.isEmpty()) {
+        return isArm64Wine(selectedWine);
+    }
+
+    public static boolean isArm64Wine(String wineFolderName) {
+        if (wineFolderName == null || wineFolderName.isEmpty()) {
             return false;
         }
-        return new File(ratPackagesDir + "/" + selectedWine + "/files/wine/lib/wine/aarch64-unix").isDirectory();
+        return new File(ratPackagesDir + "/" + wineFolderName + "/files/wine/lib/wine/aarch64-unix/ntdll.so").exists();
+    }
+
+    public static String getEffectiveEmulator() {
+        if (isArm64Wine()) {
+            return "FEXCore";
+        }
+        return (selectedEmulator != null && !selectedEmulator.isEmpty()) ? selectedEmulator : "Box64";
     }
 
     public static String getEmulatorRunner() {
@@ -291,7 +302,7 @@ public class WineWrapper {
     }
 
     public static int getWinPidByName(String processName) {
-        String extra = "FEXCore".equals(selectedEmulator) ? "FEX_SILENTLOG=1 " : "BOX64_LOG=0 ";
+        String extra = "FEXCore".equals(getEffectiveEmulator()) ? "FEX_SILENTLOG=1 " : "BOX64_LOG=0 ";
         String[] taskList = runCommandWithOutput(
                 getEnv() + extra + "WINEPREFIX='" + winePrefixesDir + "/" + winePrefix + "' " + getEmulatorRunner()
                         + " wine tasklist",
