@@ -128,14 +128,14 @@ public class RootFSDownloaderFragment extends Fragment {
         new Thread(() -> {
             List<RootFSPackage> packageList = fetchRootFS();
 
-            if (packageList == null) return;
+            if (packageList != null) {
+                for (RootFSPackage rootFSPackage : packageList) {
+                    if (!rootFSPackage.isPreRelease) addToAdapter(rootFSPackage.name, rootFSPackage.date, rootFSPackage.version);
+                }
 
-            for (RootFSPackage rootFSPackage : packageList) {
-                if (!rootFSPackage.isPreRelease) addToAdapter(rootFSPackage.name, rootFSPackage.date, rootFSPackage.version);
-            }
-
-            for (RootFSPackage rootFSPackage : packageList) {
-                if (rootFSPackage.isPreRelease) addToAdapter(rootFSPackage.name + " (Testing)", rootFSPackage.date, rootFSPackage.version);
+                for (RootFSPackage rootFSPackage : packageList) {
+                    if (rootFSPackage.isPreRelease) addToAdapter(rootFSPackage.name + " (Testing)", rootFSPackage.date, rootFSPackage.version);
+                }
             }
 
             addToAdapter(getString(R.string.select_rootfs_file), "", "Manual");
@@ -228,6 +228,32 @@ public class RootFSDownloaderFragment extends Fragment {
         } catch (IOException ignored) {
         }
 
+        return fetchRootFSFromHtml(client);
+    }
+
+    private List<RootFSPackage> fetchRootFSFromHtml(OkHttpClient client) {
+        Request requestHtml = new Request.Builder().url("https://github.com/WINDROID-EMU/Windroid-Rootfs/releases").build();
+        try (Response response = client.newCall(requestHtml).execute()) {
+            if (response.isSuccessful() && response.body() != null) {
+                String html = response.body().string();
+                java.util.regex.Matcher matcher = java.util.regex.Pattern
+                        .compile("/WINDROID-EMU/Windroid-Rootfs/releases/tag/([^\"/?#]+)")
+                        .matcher(html);
+                java.util.LinkedHashSet<String> seenTags = new java.util.LinkedHashSet<>();
+                ArrayList<RootFSPackage> rootFSPackages = new ArrayList<>();
+                while (matcher.find()) {
+                    String tag = matcher.group(1);
+                    if (tag != null && seenTags.add(tag)) {
+                        String label = rootFSPackages.isEmpty()
+                                ? "Windroid RootFS (" + tag + ") (Latest)"
+                                : "Windroid RootFS (" + tag + ")";
+                        rootFSPackages.add(new RootFSPackage(label, tag, "", true));
+                    }
+                }
+                return rootFSPackages;
+            }
+        } catch (IOException ignored) {
+        }
         return null;
     }
 
